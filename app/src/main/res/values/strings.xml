@@ -48,4 +48,5 @@
     <string name="no_episodes_text">No episodes downloaded. Use \"Podcasts\" or \"Download episodes\" from the menu</string>
     <string name="delete_episodes">Delete episodes</string>
     <string name="delete_after_listening">Delete episodes after listening</string>
+    <string name="ccr_tag">CCR auditing tag</string>
 </resources>

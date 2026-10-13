@@ -5,6 +5,7 @@ import com.weinmann.ccr.services.IMediaPlayerService;
 import com.weinmann.ccr.services.MediaPlayerService;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -204,6 +205,7 @@ public class MainActivity extends AppCompatActivity {
         tvDuration.setText(duration);
     }
 
+    @SuppressLint("SetTextI18n")
     private void updateUI() {
         if (isServiceBound && mediaPlayerService != null) {
             EpisodeMetadata currentEpisode = mediaPlayerService.getCurrentEpisode();

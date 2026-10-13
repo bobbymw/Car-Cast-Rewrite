@@ -9,7 +9,7 @@ import java.util.List;
 @Dao
 public interface PodcastMetadataDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    long insert(PodcastMetadata entity);
+    void insert(PodcastMetadata entity);
 
     @Query("DELETE FROM podcast_metadata")
     void deleteAll();

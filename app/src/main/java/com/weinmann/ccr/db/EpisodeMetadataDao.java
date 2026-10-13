@@ -11,7 +11,7 @@ import java.util.List;
 public interface EpisodeMetadataDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    long insert(EpisodeMetadata entity);
+    void insert(EpisodeMetadata entity);
 
     @Query("SELECT * FROM episode_metadata WHERE enclosureUrl = :enclosureUrl")
     EpisodeMetadata getByUrl(String enclosureUrl);

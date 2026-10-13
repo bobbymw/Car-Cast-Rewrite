@@ -106,6 +106,9 @@ public class DownloadService extends Service {
     public void onDestroy() {
         super.onDestroy();
         abortRequested.set(true);
+        stopDownloadUpdates();
+        mainHandler.removeCallbacksAndMessages(null);
+        callback = null;
         if (downloadExecutor != null) {
             downloadExecutor.shutdownNow();
         }
@@ -196,6 +199,9 @@ public class DownloadService extends Service {
             dismissDownloadNotification();
             if (callback != null) {
                 callback.onDownloadComplete(wasAborted);
+            }
+            if (!isDownloading.get()) {
+                stopSelf();
             }
         });
     }

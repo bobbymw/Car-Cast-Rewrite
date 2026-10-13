@@ -15,7 +15,6 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.function.Predicate;
 
-@SuppressWarnings("ClassCanBeRecord")
 public class EpisodeDeleter {
     private final static String TAG = "EpisodeDeleter";
     private final Context context;
