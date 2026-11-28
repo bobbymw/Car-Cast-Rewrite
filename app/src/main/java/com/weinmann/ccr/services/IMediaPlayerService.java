@@ -25,4 +25,6 @@ public interface IMediaPlayerService {
     int getCurrentEpisodeIndex();
 
     int getEpisodeCount();
+
+    void setPlaybackSpeed(float speed);
 }

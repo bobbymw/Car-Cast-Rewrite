@@ -1,8 +1,12 @@
 package com.weinmann.ccr;
 
-
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -10,6 +14,9 @@ import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.weinmann.ccr.services.IMediaPlayerService;
+import com.weinmann.ccr.services.MediaPlayerService;
 
 import java.util.List;
 
@@ -20,6 +27,24 @@ public class SettingsActivity extends AppCompatActivity {
     private EditText forwardSecondsEdit;
     private CheckBox deleteAfterListeningCheckbox;
     private SpinnerItemAdapter<Float> adapter;
+
+    private IMediaPlayerService mediaPlayerService;
+    private boolean isServiceBound = false;
+
+    private final ServiceConnection serviceConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            MediaPlayerService.LocalBinder binder = (MediaPlayerService.LocalBinder) service;
+            mediaPlayerService = binder.getService();
+            isServiceBound = true;
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            isServiceBound = false;
+            mediaPlayerService = null;
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,7 +58,6 @@ public class SettingsActivity extends AppCompatActivity {
         deleteAfterListeningCheckbox = findViewById(R.id.checkbox_delete_after_listening);
         Button saveButton = findViewById(R.id.button_save_settings);
 
-
         List<SpinnerItem<Float>> speeds =
                 List.of(
                         new SpinnerItem<>("0.5", 0.5F),
@@ -45,6 +69,9 @@ public class SettingsActivity extends AppCompatActivity {
                         new SpinnerItem<>("2.0", 2F));
         adapter = new SpinnerItemAdapter<>(this, speeds);
         playbackSpeedSpinner.setAdapter(adapter);
+
+        Intent serviceIntent = new Intent(this, MediaPlayerService.class);
+        bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE);
 
         loadSettings();
 
@@ -96,11 +123,24 @@ public class SettingsActivity extends AppCompatActivity {
                     .putBoolean(CcrApplication.KEY_DELETE_AFTER_LISTENING, deleteAfterListeningCheckbox.isChecked())
                     .apply();
 
+            if (isServiceBound && mediaPlayerService != null && mediaPlayerService.isPlaying()) {
+                mediaPlayerService.setPlaybackSpeed(playbackSpeed);
+            }
+
             Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show();
             finish();
 
         } catch (NumberFormatException e) {
             Toast.makeText(this, R.string.invalid_numbers, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isServiceBound) {
+            unbindService(serviceConnection);
+            isServiceBound = false;
         }
     }
 }

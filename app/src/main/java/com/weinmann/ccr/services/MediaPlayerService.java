@@ -45,6 +45,13 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
     private AudioManager.OnModeChangedListener audioModeListener;
     private EpisodeMetadataDao episodeMetadataDao;
     private Observer<List<EpisodeMetadata>> activeEpisodesObserver;
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
+            (sharedPreferences, key) -> {
+                if (CcrApplication.KEY_PLAYBACK_SPEED.equals(key)) {
+                    float speed = getPlaybackSpeed();
+                    setPlaybackSpeed(speed);
+                }
+            };
 
     public class LocalBinder extends Binder {
         public MediaPlayerService getService() {
@@ -58,6 +65,8 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
 
         initializeMediaSession();
         registerCallInterruptionListener();
+        SharedPreferences prefs = getSharedPreferences(CcrApplication.PREFS_NAME, MODE_PRIVATE);
+        prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);
         AppDatabase db = AppDatabase.getInstance(getApplicationContext());
         episodeMetadataDao = db.episodeMetadataDao();
 
@@ -222,8 +231,19 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
     }
 
     @Override
+    public void setPlaybackSpeed(float speed) {
+        if (player != null) {
+            player.setPlaybackSpeed(speed);
+        }
+        updatePlaybackState();
+    }
+
+    @Override
     public void onDestroy() {
         super.onDestroy();
+
+        SharedPreferences prefs = getSharedPreferences(CcrApplication.PREFS_NAME, MODE_PRIVATE);
+        prefs.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
 
         if (activeEpisodesObserver != null) {
             episodeMetadataDao.getObservable().removeObserver(activeEpisodesObserver);
@@ -317,7 +337,7 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
 
         int state = isPlaying() ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED;
 
-        float playbackSpeed = getPlaybackSpeed();
+        float playbackSpeed = (player != null) ? player.getPlaybackParameters().speed : getPlaybackSpeed();
 
         PlaybackStateCompat.Builder stateBuilder = new PlaybackStateCompat.Builder()
                 .setActions(
