@@ -34,9 +34,6 @@ public class PodcastsActivity extends AppCompatActivity {
             registerForActivityResult(
                     new ActivityResultContracts.StartActivityForResult(),
                     result -> {
-                        if (result.getResultCode() == RESULT_OK) {
-                            refreshViews();
-                        }
                     });
 
     @Override
@@ -45,12 +42,6 @@ public class PodcastsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_podcasts);
 
         initViews();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        refreshViews();
     }
 
     @Override
@@ -70,14 +61,11 @@ public class PodcastsActivity extends AppCompatActivity {
                     db.podcastMetadataDao().insert(podcast);
                 }
 
-                runOnUiThread(() -> {
-                    Toast.makeText(
-                            PodcastsActivity.this,
-                            "Podcasts reset to demos",
-                            Toast.LENGTH_LONG
-                    ).show();
-                    refreshViews();
-                });
+                runOnUiThread(() -> Toast.makeText(
+                        PodcastsActivity.this,
+                        "Podcasts reset to demos",
+                        Toast.LENGTH_LONG
+                ).show());
             });
             return true;
         } else if (item.getItemId() == R.id.action_export_opml) {
@@ -97,14 +85,11 @@ public class PodcastsActivity extends AppCompatActivity {
                 AppDatabase db = AppDatabase.getInstance(this);
                 db.podcastMetadataDao().deleteAll();
 
-                runOnUiThread(() -> {
-                    Toast.makeText(
-                            PodcastsActivity.this,
-                            "All podcasts deleted",
-                            Toast.LENGTH_LONG
-                    ).show();
-                    refreshViews();
-                });
+                runOnUiThread(() -> Toast.makeText(
+                        PodcastsActivity.this,
+                        "All podcasts deleted",
+                        Toast.LENGTH_LONG
+                ).show());
             });
             return true;
         }
@@ -165,17 +150,14 @@ public class PodcastsActivity extends AppCompatActivity {
 
         // enable long-press context menu ⬅️
         registerForContextMenu(lvPodcasts);
-    }
-    
-    private void refreshViews() {
-        AppDatabase.getExecutor().execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(this);
-            List<PodcastMetadata> newPodcasts = db.podcastMetadataDao().getAll();
-            runOnUiThread(() -> {
-                podcasts.clear();
+
+        AppDatabase db = AppDatabase.getInstance(this);
+        db.podcastMetadataDao().getAllObservable().observe(this, newPodcasts -> {
+            podcasts.clear();
+            if (newPodcasts != null) {
                 podcasts.addAll(newPodcasts);
-                adapter.notifyDataSetChanged();
-            });
+            }
+            adapter.notifyDataSetChanged();
         });
     }
 
@@ -193,8 +175,6 @@ public class PodcastsActivity extends AppCompatActivity {
             );
 
             db.podcastMetadataDao().update(updated);
-
-            runOnUiThread(this::refreshViews);
         });
     }
 
@@ -218,8 +198,6 @@ public class PodcastsActivity extends AppCompatActivity {
         AppDatabase.getExecutor().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(this);
             db.podcastMetadataDao().delete(podcast);
-
-            runOnUiThread(this::refreshViews);
         });
     }
 }

@@ -1,5 +1,6 @@
 package com.weinmann.ccr.db;
 
+import androidx.lifecycle.LiveData;
 import androidx.room.*;
 
 import com.weinmann.ccr.records.PodcastMetadata;
@@ -19,6 +20,9 @@ public interface PodcastMetadataDao {
 
     @Query("SELECT * FROM podcast_metadata")
     List<PodcastMetadata> getAll();
+
+    @Query("SELECT * FROM podcast_metadata")
+    LiveData<List<PodcastMetadata>> getAllObservable();
 
     @Query("SELECT * FROM podcast_metadata WHERE id = :id LIMIT 1")
     PodcastMetadata getById(long id);

@@ -54,6 +54,8 @@ public class ImportOpmlActivity extends AppCompatActivity {
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
         );
 
+        CheckBox checkboxDeleteExisting = findViewById(R.id.checkboxDeleteExisting);
+        final boolean shouldDeleteFirst = checkboxDeleteExisting.isChecked();
 
         AppDatabase.getExecutor().execute(() -> {
 
@@ -62,8 +64,6 @@ public class ImportOpmlActivity extends AppCompatActivity {
                 List<PodcastMetadata> podcasts = OpmlImporter.read(is);
                 AppDatabase db = AppDatabase.getInstance(this);
 
-                CheckBox checkboxDeleteExisting = findViewById(R.id.checkboxDeleteExisting);
-                boolean shouldDeleteFirst = checkboxDeleteExisting.isChecked();
                 if (shouldDeleteFirst) {
                     db.podcastMetadataDao().deleteAll();
                 }

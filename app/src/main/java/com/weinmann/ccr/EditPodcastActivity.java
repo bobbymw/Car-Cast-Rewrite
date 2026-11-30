@@ -16,6 +16,8 @@ import com.weinmann.ccr.records.PodcastMetadata;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class EditPodcastActivity extends AppCompatActivity {
@@ -27,6 +29,7 @@ public class EditPodcastActivity extends AppCompatActivity {
     private Spinner maxDownloadsSpinner;
     private Button btnSavePodcast;
     private SpinnerItemAdapter<Integer> adapter;
+    private final ExecutorService testPodcastExecutor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,7 +96,7 @@ public class EditPodcastActivity extends AppCompatActivity {
             PodcastDownloader downloader = new PodcastDownloader(this, new AtomicBoolean(false));
             PodcastMetadata podcast = getPodcastFromUi();
 
-            AppDatabase.getExecutor().execute(() -> {
+            testPodcastExecutor.execute(() -> {
                 int result = downloader.testPodcast(podcast);
 
                 runOnUiThread(() -> {
@@ -109,6 +112,12 @@ public class EditPodcastActivity extends AppCompatActivity {
             });
 
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        testPodcastExecutor.shutdown();
     }
 
     @SuppressWarnings("unchecked")
