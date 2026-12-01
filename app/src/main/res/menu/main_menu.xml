@@ -16,6 +16,9 @@
         android:id="@+id/action_import_opml"
         android:title="@string/import_opml" />
     <item
+        android:id="@+id/action_export_opml"
+        android:title="@string/export_opml" />
+    <item
         android:id="@+id/action_exit"
         android:title="@string/exit" />
 </menu>

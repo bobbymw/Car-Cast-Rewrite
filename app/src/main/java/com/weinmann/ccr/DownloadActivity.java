@@ -7,6 +7,7 @@ import android.content.ServiceConnection;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -18,6 +19,7 @@ import java.util.Locale;
 
 public class DownloadActivity extends AppCompatActivity implements DownloadService.IDownloadCallback {
     private Button btnDownload;
+    private CheckBox checkboxDeleteExisting;
     private ProgressBar progressBar;
     private TextView tvStatus;
     private TextView tvPodcastProgress;
@@ -25,6 +27,7 @@ public class DownloadActivity extends AppCompatActivity implements DownloadServi
     private TextView tvLog;
 
     private DownloadService downloadService;
+    private final EpisodeDeleter episodeDeleter = new EpisodeDeleter(this);
     private boolean isServiceBound = false;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
@@ -69,6 +72,8 @@ public class DownloadActivity extends AppCompatActivity implements DownloadServi
 
     private void initViews() {
         btnDownload = findViewById(R.id.btnDownload);
+        checkboxDeleteExisting = findViewById(R.id.checkboxDeleteExisting);
+        checkboxDeleteExisting.setChecked(false);
         progressBar = findViewById(R.id.progressBar);
         tvStatus = findViewById(R.id.tvStatus);
         tvPodcastProgress = findViewById(R.id.tvPodcastProgress);
@@ -84,6 +89,10 @@ public class DownloadActivity extends AppCompatActivity implements DownloadServi
                     downloadService.abortDownload();
                 } else {
                     if (NotificationPermissionChecker.checkNotificationPermission(this)) {
+                        boolean shouldDeleteFirst = checkboxDeleteExisting.isChecked();
+                        if (shouldDeleteFirst) {
+                            episodeDeleter.deleteEpisodes(e -> true);
+                        }
                         downloadService.startDownload(null);
                     }
                 }

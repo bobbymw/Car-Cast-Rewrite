@@ -334,6 +334,9 @@ public class MainActivity extends AppCompatActivity {
         } else if (item.getItemId() == R.id.action_import_opml) {
             startActivity(new Intent(this, ImportOpmlActivity.class));
             return true;
+        } else if (item.getItemId() == R.id.action_export_opml) {
+            startActivity(new Intent(this, ExportOpmlActivity.class));
+            return true;
         } else if (item.getItemId() == R.id.action_exit) {
             exitApp();
             return true;
