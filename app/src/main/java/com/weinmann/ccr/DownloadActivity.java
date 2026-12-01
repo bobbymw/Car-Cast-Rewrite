@@ -35,9 +35,12 @@ public class DownloadActivity extends AppCompatActivity implements DownloadServi
             isServiceBound = true;
             downloadService.setCallback(DownloadActivity.this);
 
+            long episodeId = getIntent().getLongExtra("episodeId", -1);
             long podcastId = getIntent().getLongExtra("podcastId", -1);
 
-            if (podcastId != -1) {
+            if (episodeId != -1) {
+                downloadService.startDownloadEpisode(episodeId);
+            } else if (podcastId != -1) {
                 downloadService.startDownload(podcastId);
             }
             updateUI();

@@ -29,7 +29,6 @@ import com.weinmann.ccr.db.AppDatabase;
 import com.weinmann.ccr.db.EpisodeMetadataDao;
 import com.weinmann.ccr.records.EpisodeMetadata;
 
-import java.io.File;
 import java.util.List;
 
 public class MediaPlayerService extends Service implements IMediaPlayerService {
@@ -73,15 +72,11 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
         // Create observer only once
         activeEpisodesObserver = list -> {
             for(EpisodeMetadata episode : list) {
-                if (episode.audioAbsolutePath() == null) {
-                    Log.e(TAG, "episode id " + episode.id() + "|" + episode.title() + " has no audio path");
-                } else if (!new File(episode.audioAbsolutePath()).exists()) {
-                    Log.e(TAG, "episode id " + episode.id() + " " + episode.audioAbsolutePath() + " does not exist");
+                if (episode.isAudioFileMissing()) {
+                    Log.e(TAG, "episode id " + episode.id() + "|" + episode.title() + " missing audio");
                 }
             }
-            list.removeIf(episode ->
-                    (episode.audioAbsolutePath() == null) ||
-                            !new File(episode.audioAbsolutePath()).exists());
+            list.removeIf(EpisodeMetadata::isAudioFileMissing);
 
             if (episodes.equals(list)) return;
 

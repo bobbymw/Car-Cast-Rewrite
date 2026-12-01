@@ -105,6 +105,23 @@ public class EpisodesActivity extends AppCompatActivity {
 
         MenuInflater inflater = getMenuInflater();
         inflater.inflate(R.menu.episode_context_menu, menu);
+
+        AdapterView.AdapterContextMenuInfo info =
+                (AdapterView.AdapterContextMenuInfo) menuInfo;
+        if (info != null && info.position >= 0 && info.position < episodes.size()) {
+            EpisodeMetadata episode = episodes.get(info.position);
+            boolean isMissing = episode.isAudioFileMissing();
+
+            MenuItem playItem = menu.findItem(R.id.menu_play_episode);
+            MenuItem retryItem = menu.findItem(R.id.menu_retry_download);
+
+            if (playItem != null) {
+                playItem.setVisible(!isMissing);
+            }
+            if (retryItem != null) {
+                retryItem.setVisible(isMissing);
+            }
+        }
     }
 
     // CONTEXT MENU HANDLING
@@ -113,13 +130,22 @@ public class EpisodesActivity extends AppCompatActivity {
         AdapterView.AdapterContextMenuInfo info =
                 (AdapterView.AdapterContextMenuInfo) item.getMenuInfo();
 
-        if (info != null) {
+        if (info != null && info.position >= 0 && info.position < episodes.size()) {
+            EpisodeMetadata episode = episodes.get(info.position);
 
             if (item.getItemId() == R.id.menu_play_episode) {
-                mediaPlayerService.setEpisodeIndex(info.position, true);
+                if (episode.isAudioFileMissing()) {
+                    Toast.makeText(this, "Audio file is missing", Toast.LENGTH_SHORT).show();
+                } else if (mediaPlayerService != null) {
+                    mediaPlayerService.setEpisodeIndex(info.position, true);
+                }
+                return true;
+            } else if (item.getItemId() == R.id.menu_retry_download) {
+                Intent downloadIntent = new Intent(this, DownloadActivity.class);
+                downloadIntent.putExtra("episodeId", episode.id());
+                startActivity(downloadIntent);
                 return true;
             } else if (item.getItemId() == R.id.menu_delete_episode) {
-                EpisodeMetadata episode = episodes.get(info.position);
                 episodeDeleter.deleteEpisodes(e -> e.id() == episode.id());
                 return true;
             }
@@ -156,7 +182,10 @@ public class EpisodesActivity extends AppCompatActivity {
                 TextView textView = view.findViewById(android.R.id.text1);
                 
                 EpisodeMetadata episode = getItem(position);
-                if (episode != null && episode.isListenedTo()) {
+                if (episode != null && episode.isAudioFileMissing()) {
+                    view.setBackgroundColor(Color.RED);
+                    textView.setTextColor(Color.BLACK);
+                } else if (episode != null && episode.isListenedTo()) {
                     view.setBackgroundColor(Color.LTGRAY);
                     textView.setTextColor(Color.DKGRAY);
                 } else {
@@ -183,7 +212,17 @@ public class EpisodesActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
-        lvEpisodes.setOnItemClickListener((parent, view, position, id) ->
-            mediaPlayerService.setEpisodeIndex(position, true));
+        lvEpisodes.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < episodes.size()) {
+                EpisodeMetadata episode = episodes.get(position);
+                if (episode.isAudioFileMissing()) {
+                    Toast.makeText(this, "Audio file is missing", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+            if (mediaPlayerService != null) {
+                mediaPlayerService.setEpisodeIndex(position, true);
+            }
+        });
     }
 }

@@ -135,22 +135,8 @@ public class DownloadService extends Service {
         if (isDownloading.get()) {
             return;
         }
-        
-        isDownloading.set(true);
-        abortRequested.set(false);
-        currentProgress = 0;
-        completedPodcasts = 0;
-        completedEpisodes = 0;
-        totalPodcasts = 0;
-        totalEpisodes = 0;
-        currentStatus = "Starting download...";
-        currentTitle = "";
-        logBuffer = new StringBuilder();
-        
-        updateStatus(currentStatus);
-        showDownloadNotification("");
-        
-        downloadExecutor = Executors.newSingleThreadExecutor();
+
+        resetBeforeDownloadStart();
         if (podcastId == null) {
             downloadExecutor.execute(this::downloadAll);
         } else {
@@ -158,10 +144,55 @@ public class DownloadService extends Service {
         }
     }
 
+    public void startDownloadEpisode(long episodeId) {
+        if (isDownloading.get()) {
+            return;
+        }
+
+        resetBeforeDownloadStart();
+        downloadExecutor.execute(() -> downloadSingleEpisode(episodeId));
+    }
+
     public void abortDownload() {
         abortRequested.set(true);
         updateStatus("Aborting...");
         appendLog("Aborted");
+    }
+
+    private void downloadSingleEpisode(long episodeId) {
+        EpisodeMetadata episode = episodeMetadataDao.getById(episodeId);
+        if (episode == null) {
+            isDownloading.set(false);
+            mainHandler.post(() -> {
+                updateStatus("Episode not found");
+                dismissDownloadNotification();
+                if (callback != null) {
+                    callback.onDownloadComplete(false);
+                }
+                stopSelf();
+            });
+            return;
+        }
+
+        updateProgress(0);
+        updatePodcastProgress(0, 0);
+        updateEpisodeProgress(0, 1);
+
+        downloadAudioFiles(List.of(episode));
+
+        final boolean wasAborted = abortRequested.get();
+        isDownloading.set(false);
+
+        mainHandler.post(() -> {
+            updateStatus(wasAborted ? "Download aborted" : "Download complete");
+            dismissDownloadNotification();
+            if (callback != null) {
+                callback.onDownloadComplete(wasAborted);
+            }
+            if (!isDownloading.get()) {
+                stopSelf();
+            }
+        });
     }
 
     public void downloadSinglePodcast(long podcastId) {
@@ -172,6 +203,25 @@ public class DownloadService extends Service {
     private void downloadAll() {
         List<PodcastMetadata> podcasts = podcastMetadataDao.getActive();
         downloadSpecifiedPodcasts(podcasts);
+    }
+
+    private void resetBeforeDownloadStart() {
+        isDownloading.set(true);
+        abortRequested.set(false);
+        currentProgress = 0;
+        completedPodcasts = 0;
+        completedEpisodes = 0;
+        totalPodcasts = 0;
+        totalEpisodes = 1;
+        currentStatus = "Starting download...";
+        currentTitle = "";
+        logBuffer = new StringBuilder();
+
+        updateStatus(currentStatus);
+        showDownloadNotification("");
+
+        downloadExecutor = Executors.newSingleThreadExecutor();
+
     }
 
     private void downloadSpecifiedPodcasts(List<PodcastMetadata> podcasts) {

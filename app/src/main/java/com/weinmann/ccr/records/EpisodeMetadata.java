@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey;
 
 import org.jetbrains.annotations.Contract;
 
+import java.io.File;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -111,6 +112,10 @@ public record EpisodeMetadata(
     public String getPubDateString() {
         Instant instant = Instant.ofEpochMilli(pubDateMillis);
         return dateTimeFormatter.format(instant);
+    }
+
+    public boolean isAudioFileMissing() {
+        return audioAbsolutePath == null || !new File(audioAbsolutePath).exists();
     }
 
     private boolean shouldSetListenedTo(int newPosition) {

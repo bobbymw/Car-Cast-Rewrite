@@ -25,6 +25,9 @@ public interface EpisodeMetadataDao {
     @Query("SELECT * FROM episode_metadata WHERE isActive = 1 ORDER BY id ASC")
     List<EpisodeMetadata> getActive();
 
+    @Query("SELECT * FROM episode_metadata WHERE id = :id LIMIT 1")
+    EpisodeMetadata getById(long id);
+
     @Query("SELECT * FROM episode_metadata WHERE isActive = 1 AND contentLength = 0")
     List<EpisodeMetadata> getToDownload();
 
