@@ -39,4 +39,7 @@ public interface EpisodeMetadataDao {
 
     @Update
     void update(EpisodeMetadata entity);
+
+    @Delete
+    void delete(List<EpisodeMetadata> entities);
 }

@@ -6,10 +6,6 @@
         android:title="@string/play" />
 
     <item
-        android:id="@+id/menu_retry_download"
-        android:title="@string/retry_download" />
-
-    <item
         android:id="@+id/menu_delete_episode"
         android:title="@string/delete" />
 

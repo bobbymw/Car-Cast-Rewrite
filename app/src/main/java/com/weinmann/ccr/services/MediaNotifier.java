@@ -49,10 +49,14 @@ public class MediaNotifier {
                 .addAction(android.R.drawable.ic_media_previous, context.getString(R.string.previous), previousPendingIntent)
                 .addAction(playPauseIcon, playPauseText, playPausePendingIntent)
                 .addAction(android.R.drawable.ic_media_next, context.getString(R.string.next), nextPendingIntent)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.exit), stopPendingIntent)
-                .setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
-                        .setMediaSession(mediaSessionToken)
-                        .setShowActionsInCompactView(0, 1, 2))
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.exit), stopPendingIntent);
+
+        androidx.media.app.NotificationCompat.MediaStyle mediaStyle = new androidx.media.app.NotificationCompat.MediaStyle()
+                .setShowActionsInCompactView(0, 1, 2);
+        if (mediaSessionToken != null) {
+            mediaStyle.setMediaSession(mediaSessionToken);
+        }
+        builder.setStyle(mediaStyle)
                 .setOnlyAlertOnce(true);
 
         return builder.build();
@@ -95,6 +99,6 @@ public class MediaNotifier {
         if (action != null) {
             intent.setAction(action);
         }
-        return PendingIntent.getService(context, requestCode, intent, flags);
+        return PendingIntent.getForegroundService(context, requestCode, intent, flags);
     }
 }

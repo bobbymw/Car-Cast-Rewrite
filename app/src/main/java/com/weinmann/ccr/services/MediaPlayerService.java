@@ -11,6 +11,7 @@ import android.support.v4.media.MediaMetadataCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -71,13 +72,6 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
 
         // Create observer only once
         activeEpisodesObserver = list -> {
-            for(EpisodeMetadata episode : list) {
-                if (episode.isAudioFileMissing()) {
-                    Log.e(TAG, "episode id " + episode.id() + "|" + episode.title() + " missing audio");
-                }
-            }
-            list.removeIf(EpisodeMetadata::isAudioFileMissing);
-
             if (episodes.equals(list)) return;
 
             episodes.clear();
@@ -137,7 +131,6 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
             SharedPreferences prefs = getSharedPreferences(CcrApplication.PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putLong(CcrApplication.KEY_LAST_EPISODE_ID, getCurrentEpisode().id()).apply();
 
-            initializePlayer();
             updatePlaybackState();
             mediaNotifier.updateNotification(
                     false,
@@ -278,6 +271,7 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
 
     private void play() {
         if (isPlaying() || getCurrentEpisode() == null) return;
+
         if (player == null) {
             initializePlayer();
         }
@@ -398,6 +392,12 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
                 Log.e(TAG, "ExoPlayer error", error);
             }
         });
+
+        if (getCurrentEpisode().isAudioFileMissing()) {
+            Log.e(TAG, "episode id " + getCurrentEpisode().id() + "|" + getCurrentEpisode().title() + " missing audio");
+            Toast.makeText(this, "Episode is missing audio file", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         Log.d(TAG, "Loading audio from: " + getCurrentEpisode().audioAbsolutePath());
 

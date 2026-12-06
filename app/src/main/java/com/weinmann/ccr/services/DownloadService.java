@@ -26,6 +26,7 @@ import com.weinmann.ccr.downloaders.PodcastDownloader;
 import com.weinmann.ccr.records.EpisodeMetadata;
 import com.weinmann.ccr.records.PodcastMetadata;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -163,14 +164,7 @@ public class DownloadService extends Service {
         EpisodeMetadata episode = episodeMetadataDao.getById(episodeId);
         if (episode == null) {
             isDownloading.set(false);
-            mainHandler.post(() -> {
-                updateStatus("Episode not found");
-                dismissDownloadNotification();
-                if (callback != null) {
-                    callback.onDownloadComplete(false);
-                }
-                stopSelf();
-            });
+            mainHandler.post(() -> completeDownload("Episode not found"));
             return;
         }
 
@@ -183,16 +177,38 @@ public class DownloadService extends Service {
         final boolean wasAborted = abortRequested.get();
         isDownloading.set(false);
 
-        mainHandler.post(() -> {
-            updateStatus(wasAborted ? "Download aborted" : "Download complete");
-            dismissDownloadNotification();
-            if (callback != null) {
-                callback.onDownloadComplete(wasAborted);
+        mainHandler.post(() -> completeDownload(wasAborted ? "Download aborted" : "Download complete"));
+    }
+
+    private void completeDownload(String status) {
+        updateStatus(status);
+        dismissDownloadNotification();
+        if (callback != null) {
+            callback.onDownloadComplete(abortRequested.get());
+        }
+
+        final EpisodeMetadataDao dao = episodeMetadataDao;
+        AppDatabase.getExecutor().execute(() -> deleteEpisodesWithMissingAudio(dao));
+        stopSelf();
+    }
+
+    private static void deleteEpisodesWithMissingAudio(EpisodeMetadataDao dao) {
+        List<EpisodeMetadata> activeEpisodes = dao.getActive();
+        if (activeEpisodes == null || activeEpisodes.isEmpty()) {
+            return;
+        }
+
+        List<EpisodeMetadata> missingEpisodes = new ArrayList<>();
+        for (EpisodeMetadata episode : activeEpisodes) {
+            if (episode.isAudioFileMissing()) {
+                missingEpisodes.add(episode);
             }
-            if (!isDownloading.get()) {
-                stopSelf();
-            }
-        });
+        }
+
+        if (!missingEpisodes.isEmpty()) {
+            dao.delete(missingEpisodes);
+            Log.d(TAG, "Deleted " + missingEpisodes.size() + " episode(s) with missing audio");
+        }
     }
 
     public void downloadSinglePodcast(long podcastId) {
@@ -244,16 +260,7 @@ public class DownloadService extends Service {
         final boolean wasAborted = abortRequested.get();
         isDownloading.set(false);
 
-        mainHandler.post(() -> {
-            updateStatus(wasAborted ? "Download aborted" : "Download complete");
-            dismissDownloadNotification();
-            if (callback != null) {
-                callback.onDownloadComplete(wasAborted);
-            }
-            if (!isDownloading.get()) {
-                stopSelf();
-            }
-        });
+        mainHandler.post(() -> completeDownload(wasAborted ? "Download aborted" : "Download complete"));
     }
 
     private void downloadPodcasts(@NonNull List<PodcastMetadata> podcasts) {
