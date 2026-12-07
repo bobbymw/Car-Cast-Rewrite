@@ -20,7 +20,11 @@ public interface EpisodeMetadataDao {
     void clearAllHistory();
 
     @Query("SELECT * FROM episode_metadata WHERE isActive = 1 ORDER BY id ASC")
-    LiveData<List<EpisodeMetadata>> getObservable();
+    LiveData<List<EpisodeMetadata>> getActiveObservable();
+
+    @Query("SELECT * FROM episode_metadata WHERE isActive = 1 AND audioAbsolutePath IS NOT NULL ORDER BY id ASC")
+    LiveData<List<EpisodeMetadata>> getPlayableObservable();
+
 
     @Query("SELECT * FROM episode_metadata WHERE isActive = 1 ORDER BY id ASC")
     List<EpisodeMetadata> getActive();

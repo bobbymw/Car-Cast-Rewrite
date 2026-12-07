@@ -44,7 +44,7 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
     private AudioManager audioManager;
     private AudioManager.OnModeChangedListener audioModeListener;
     private EpisodeMetadataDao episodeMetadataDao;
-    private Observer<List<EpisodeMetadata>> activeEpisodesObserver;
+    private Observer<List<EpisodeMetadata>> playableEpisodesObserver;
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
             (sharedPreferences, key) -> {
                 if (CcrApplication.KEY_PLAYBACK_SPEED.equals(key)) {
@@ -71,7 +71,7 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
         episodeMetadataDao = db.episodeMetadataDao();
 
         // Create observer only once
-        activeEpisodesObserver = list -> {
+        playableEpisodesObserver = list -> {
             if (episodes.equals(list)) return;
 
             episodes.clear();
@@ -81,8 +81,8 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
                     "Active episodes updated: " + list.size());
         };
 
-        // Listen for ANY DB change affecting isActive
-        episodeMetadataDao.getObservable().observeForever(activeEpisodesObserver);
+        // Listen for ANY DB change affecting isActive or audioAbsolutePath
+        episodeMetadataDao.getPlayableObservable().observeForever(playableEpisodesObserver);
     }
 
     @Override
@@ -233,8 +233,8 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
         SharedPreferences prefs = getSharedPreferences(CcrApplication.PREFS_NAME, MODE_PRIVATE);
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
 
-        if (activeEpisodesObserver != null) {
-            episodeMetadataDao.getObservable().removeObserver(activeEpisodesObserver);
+        if (playableEpisodesObserver != null) {
+            episodeMetadataDao.getPlayableObservable().removeObserver(playableEpisodesObserver);
         }
 
         killMediaPlayer();

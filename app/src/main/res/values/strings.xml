@@ -49,5 +49,6 @@
     <string name="delete_episodes">Delete episodes</string>
     <string name="delete_after_listening">Delete episodes after listening</string>
     <string name="ccr_tag">CCR auditing tag</string>
+    <string name="retry_download">Retry download</string>
     <string name="delete_existing_episodes_first">Delete existing episodes first</string>
 </resources>
