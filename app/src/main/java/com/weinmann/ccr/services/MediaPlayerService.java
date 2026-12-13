@@ -45,6 +45,7 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
     private AudioManager.OnModeChangedListener audioModeListener;
     private EpisodeMetadataDao episodeMetadataDao;
     private Observer<List<EpisodeMetadata>> playableEpisodesObserver;
+    private OnEpisodesLoadedListener episodesLoadedListener;
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
             (sharedPreferences, key) -> {
                 if (CcrApplication.KEY_PLAYBACK_SPEED.equals(key)) {
@@ -227,6 +228,11 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
     }
 
     @Override
+    public void setOnEpisodesLoadedListener(OnEpisodesLoadedListener listener) {
+        this.episodesLoadedListener = listener;
+    }
+
+    @Override
     public void onDestroy() {
         super.onDestroy();
 
@@ -298,12 +304,15 @@ public class MediaPlayerService extends Service implements IMediaPlayerService {
     }
 
     private void onLoadEpisodes() {
-
         boolean wasPlaying = isPlaying();
         SharedPreferences prefs = getSharedPreferences(CcrApplication.PREFS_NAME, MODE_PRIVATE);
         long lastEpisodeId = prefs.getLong(CcrApplication.KEY_LAST_EPISODE_ID, 0L);
 
         setEpisodeById(lastEpisodeId, wasPlaying);
+
+        if (episodesLoadedListener != null) {
+            ContextCompat.getMainExecutor(this).execute(() -> episodesLoadedListener.onEpisodesLoaded());
+        }
     }
 
     private void updateMediaSessionMetadata() {

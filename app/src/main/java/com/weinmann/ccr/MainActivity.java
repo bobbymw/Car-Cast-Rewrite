@@ -62,12 +62,16 @@ public class MainActivity extends AppCompatActivity {
             MediaPlayerService.LocalBinder binder = (MediaPlayerService.LocalBinder) service;
             mediaPlayerService = binder.getService();
             isServiceBound = true;
+            mediaPlayerService.setOnEpisodesLoadedListener(() -> runOnUiThread(MainActivity.this::updateUI));
             updateUI();
             startTimeUpdate();
         }
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
+            if (mediaPlayerService != null) {
+                mediaPlayerService.setOnEpisodesLoadedListener(null);
+            }
             isServiceBound = false;
             mediaPlayerService = null;
         }
@@ -207,27 +211,29 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressLint("SetTextI18n")
     private void updateUI() {
-        if (isServiceBound && mediaPlayerService != null) {
-            EpisodeMetadata currentEpisode = mediaPlayerService.getCurrentEpisode();
-            if (currentEpisode == null) {
-                tvPodcast.setText("");
-                tvPubDate.setText(R.string.no_episodes_text);
-                tvTitle.setText("");
-                tvEpisodeNumber.setText("0/0");
-            } else {
-                tvPodcast.setText(currentEpisode.podcastName());
-                tvPubDate.setText("Published " + currentEpisode.getPubDateString());
-                tvTitle.setText(currentEpisode.title());
-                String episodeNumber = String.format(Locale.getDefault(), "%d/%d",
-                        mediaPlayerService.getCurrentEpisodeIndex() + 1,
-                        mediaPlayerService.getEpisodeCount());
-                tvEpisodeNumber.setText(episodeNumber);
-            }
-            if (mediaPlayerService.isPlaying()) {
-                btnPlayPause.setImageResource(R.drawable.player_102_pause);
-            } else {
-                btnPlayPause.setImageResource(R.drawable.player_102_play);
-            }
+        if (isFinishing() || isDestroyed() || !isServiceBound || mediaPlayerService == null) {
+            return;
+        }
+
+        EpisodeMetadata currentEpisode = mediaPlayerService.getCurrentEpisode();
+        if (currentEpisode == null) {
+            tvPodcast.setText("");
+            tvPubDate.setText(R.string.no_episodes_text);
+            tvTitle.setText("");
+            tvEpisodeNumber.setText("0/0");
+        } else {
+            tvPodcast.setText(currentEpisode.podcastName());
+            tvPubDate.setText("Published " + currentEpisode.getPubDateString());
+            tvTitle.setText(currentEpisode.title());
+            String episodeNumber = String.format(Locale.getDefault(), "%d/%d",
+                    mediaPlayerService.getCurrentEpisodeIndex() + 1,
+                    mediaPlayerService.getEpisodeCount());
+            tvEpisodeNumber.setText(episodeNumber);
+        }
+        if (mediaPlayerService.isPlaying()) {
+            btnPlayPause.setImageResource(R.drawable.player_102_pause);
+        } else {
+            btnPlayPause.setImageResource(R.drawable.player_102_play);
         }
     }
 
@@ -259,6 +265,9 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         if (updateTimeRunnable != null) {
             handler.removeCallbacks(updateTimeRunnable);
+        }
+        if (mediaPlayerService != null) {
+            mediaPlayerService.setOnEpisodesLoadedListener(null);
         }
         if (isServiceBound) {
             unbindService(serviceConnection);

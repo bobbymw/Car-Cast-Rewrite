@@ -27,4 +27,10 @@ public interface IMediaPlayerService {
     int getEpisodeCount();
 
     void setPlaybackSpeed(float speed);
+
+    interface OnEpisodesLoadedListener {
+        void onEpisodesLoaded();
+    }
+
+    void setOnEpisodesLoadedListener(OnEpisodesLoadedListener listener);
 }

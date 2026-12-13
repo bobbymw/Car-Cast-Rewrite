@@ -124,9 +124,7 @@
         android:textColor="#FFF"
         android:textSize="20sp"
         app:layout_constraintBottom_toTopOf="@id/btnPlayPause"
-        app:layout_constraintHorizontal_chainStyle="spread_inside"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/tvEpisodeNumber"
         tools:ignore="Autofill,HardcodedText"  />
 
     <TextView
@@ -137,9 +135,8 @@
         android:textColor="#FFF"
         android:textSize="20sp"
         app:layout_constraintBottom_toTopOf="@id/btnPlayPause"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toEndOf="@id/tvPosition"
-        app:layout_constraintEnd_toStartOf="@id/tvDuration"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         tools:ignore="Autofill,HardcodedText" />
 
     <TextView
@@ -150,8 +147,6 @@
         android:textColor="#FFF"
         android:textSize="20sp"
         app:layout_constraintBottom_toTopOf="@id/btnPlayPause"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toEndOf="@id/tvEpisodeNumber"
         app:layout_constraintEnd_toEndOf="parent"
         tools:ignore="Autofill,HardcodedText"  />
 

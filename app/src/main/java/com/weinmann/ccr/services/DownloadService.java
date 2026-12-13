@@ -160,26 +160,6 @@ public class DownloadService extends Service {
         appendLog("Aborted");
     }
 
-    private void downloadSingleEpisode(long episodeId) {
-        EpisodeMetadata episode = episodeMetadataDao.getById(episodeId);
-        if (episode == null) {
-            isDownloading.set(false);
-            mainHandler.post(() -> completeDownload("Episode not found"));
-            return;
-        }
-
-        updateProgress(0);
-        updatePodcastProgress(0, 0);
-        updateEpisodeProgress(0, 1);
-
-        downloadAudioFiles(List.of(episode));
-
-        final boolean wasAborted = abortRequested.get();
-        isDownloading.set(false);
-
-        mainHandler.post(() -> completeDownload(wasAborted ? "Download aborted" : "Download complete"));
-    }
-
     private void completeDownload(String status) {
         updateStatus(status);
         dismissDownloadNotification();
@@ -286,6 +266,26 @@ public class DownloadService extends Service {
                 appendLog("Error for " + podcast.url() + ": " + e.getMessage());
             }
         }
+    }
+
+    private void downloadSingleEpisode(long episodeId) {
+        EpisodeMetadata episode = episodeMetadataDao.getById(episodeId);
+        if (episode == null) {
+            isDownloading.set(false);
+            mainHandler.post(() -> completeDownload("Episode not found"));
+            return;
+        }
+
+        updateProgress(0);
+        updatePodcastProgress(0, 0);
+        updateEpisodeProgress(0, 1);
+
+        downloadAudioFiles(List.of(episode));
+
+        final boolean wasAborted = abortRequested.get();
+        isDownloading.set(false);
+
+        mainHandler.post(() -> completeDownload(wasAborted ? "Download aborted" : "Download complete"));
     }
 
     private void downloadAudioFiles(List<EpisodeMetadata> episodes) {
